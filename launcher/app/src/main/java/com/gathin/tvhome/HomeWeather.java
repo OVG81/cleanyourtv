@@ -8,7 +8,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
@@ -27,8 +26,8 @@ final class HomeWeather {
     private static final long REFRESH = 30 * 60_000L, RETRY = 5 * 60_000L;
     private static final String ACTION_CITY = "com.gathin.tvhome.weather.CHOOSE_CITY";
     private final Activity host;
-    private final View root, clock, panel;
-    private final TextView now, hours;
+    private final View root, clock;
+    private final WeatherStrip panel;
     private final SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -36,7 +35,8 @@ final class HomeWeather {
     private boolean active, prompted, scrolled, busy;
     private int generation;
     private long updated;
-    private String currentLine = "", hourlyLine = "";
+    private WeatherStrip.Report report;
+    private boolean stale,offline;
     private float shelfY = Float.MAX_VALUE;
     private static final class Place {
         final String name, detail; final double lat, lon;
@@ -46,8 +46,6 @@ final class HomeWeather {
     HomeWeather(Activity host, View root, View clock) {
         this.host=host; this.root=root; this.clock=clock;
         panel=host.findViewById(R.id.homeWeather);
-        now=host.findViewById(R.id.homeWeatherNow);
-        hours=host.findViewById(R.id.homeWeatherHours);
         prefs=host.getSharedPreferences("home_weather", Activity.MODE_PRIVATE);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->place());
     }
@@ -73,18 +71,21 @@ final class HomeWeather {
     void scroll(boolean value){ scrolled=value; place(); }
     private int dp(int x){return Math.round(x*host.getResources().getDisplayMetrics().density);}
     private void place(){
-        if(!active || currentLine.isEmpty() || scrolled || clock.getHeight()==0){panel.setVisibility(View.INVISIBLE);return;}
+        if(!active || (report==null&&!offline) || scrolled || clock.getHeight()==0 || shelfY==Float.MAX_VALUE){
+            panel.setVisibility(View.INVISIBLE);return;
+        }
         int[] a=new int[2], b=new int[2];
         clock.getLocationInWindow(a); root.getLocationInWindow(b);
-        float top=a[1]-b[1]+clock.getHeight()+dp(12);
-        // Keep the entire weather strip above the app name; never cover the dock on compact themes.
-        int h=panel.getMeasuredHeight()>0?panel.getMeasuredHeight():dp(55);
-        boolean fits=top+h+dp(8)<shelfY;
-        panel.setVisibility(fits?View.VISIBLE:View.INVISIBLE);
+        float top=a[1]-b[1]+clock.getHeight()+dp(8);
+        int height=(int)Math.floor(Math.min(shelfY,root.getHeight())-top-dp(8));
+        if(height<dp(70)){panel.setVisibility(View.INVISIBLE);return;}
+        android.view.ViewGroup.LayoutParams lp=panel.getLayoutParams();
+        if(lp.height!=height){lp.height=height;panel.setLayoutParams(lp);}
+        panel.setVisibility(View.VISIBLE);
         panel.setY(top);
     }
     private void paint() {
-        now.setText(currentLine); hours.setText(hourlyLine);
+        panel.update(report,stale,offline);
         panel.post(this::place);
     }
     private void chooseCity(){
@@ -127,7 +128,7 @@ final class HomeWeather {
                         Place p=found.get(w);
                         prefs.edit().putString("city",p.name).putLong("lat",Double.doubleToLongBits(p.lat))
                               .putLong("lon",Double.doubleToLongBits(p.lon)).apply();
-                        currentLine=""; hourlyLine="";updated=0;refresh();
+                        report=null;stale=false;offline=false;updated=0;refresh();
                     }).setNegativeButton(android.R.string.cancel,null).show();
             });
         });
@@ -140,39 +141,41 @@ final class HomeWeather {
         String city=prefs.getString("city","");
         double lat=Double.longBitsToDouble(prefs.getLong("lat",0)),lon=Double.longBitsToDouble(prefs.getLong("lon",0));
         worker.execute(()->{
-            String first=null,second=null;
+            WeatherStrip.Report result=null;
             try{
                 String where=String.format(Locale.ROOT,"latitude=%.4f&longitude=%.4f",lat,lon);
                 JSONObject r=get("https://api.open-meteo.com/v1/forecast?"+where
                     +"&models=icon_seamless&timezone=auto&forecast_days=2"
                     +"&current=temperature_2m,weather_code,is_day"
-                    +"&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min");
+                    +"&hourly=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min");
                 JSONObject cur=r.getJSONObject("current");
                 JSONObject daily=r.getJSONObject("daily");
-                int temp=(int)Math.round(cur.getDouble("temperature_2m"));
-                String sky=host.getString(sky(cur.getInt("weather_code"),cur.optInt("is_day")==1));
-                first=host.getString(R.string.hw_now,city,temp,sky,
-                    (int)Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0)),
-                    (int)Math.round(daily.getJSONArray("temperature_2m_min").getDouble(0)));
+                double temp=cur.getDouble("temperature_2m");
+                int code=cur.getInt("weather_code");
+                boolean daylight=cur.optInt("is_day")==1;
+                String sky=host.getString(sky(code,daylight));
+                double high=daily.getJSONArray("temperature_2m_max").getDouble(0);
+                double low=daily.getJSONArray("temperature_2m_min").getDouble(0);
                 JSONObject hourly=r.getJSONObject("hourly");JSONArray times=hourly.getJSONArray("time");
-                JSONArray temps=hourly.getJSONArray("temperature_2m");String start=cur.getString("time").substring(0,13);
-                StringBuilder line=new StringBuilder();int count=0;
-                for(int i=0;i<times.length()&&count<6;i++){
+                JSONArray temps=hourly.getJSONArray("temperature_2m"),codes=hourly.getJSONArray("weather_code"),
+                         day=hourly.getJSONArray("is_day");
+                String start=cur.getString("time").substring(0,13);
+                ArrayList<WeatherStrip.Hour> readings=new ArrayList<>();
+                for(int i=0;i<times.length()&&readings.size()<6;i++){
                     String time=times.getString(i);
-                    if(time.length()<16||time.substring(0,13).compareTo(start)<=0||temps.isNull(i))continue;
-                    if(count++>0)line.append("     ");
-                    line.append(time.substring(11,16)).append("  ").append(Math.round(temps.getDouble(i))).append("°");
+                    if(time.length()<16||time.substring(0,13).compareTo(start)<=0||temps.isNull(i)||codes.isNull(i)||day.isNull(i))continue;
+                    readings.add(new WeatherStrip.Hour(time.substring(11,16),temps.getDouble(i),codes.getInt(i),day.getInt(i)==1));
                 }
-                second=line.toString();
+                result=new WeatherStrip.Report(city,sky,temp,high,low,code,daylight,readings);
             }catch(Exception ignored){}
-            final String result=first,detail=second;
+            final WeatherStrip.Report reading=result;
             main.post(()->{
                 if(!active||request!=generation||host.isDestroyed())return;
                 busy=false;
-                if(result!=null && detail!=null){currentLine=result;hourlyLine=detail;updated=SystemClock.elapsedRealtime();paint();}
-                else if(currentLine.isEmpty()){currentLine=host.getString(R.string.hw_offline);hourlyLine="";paint();}
-                else {hours.setText(hourlyLine+"  ·  "+host.getString(R.string.hw_stale));}
-                main.postDelayed(tick,result!=null&&detail!=null?REFRESH:RETRY);
+                if(reading!=null){report=reading;stale=false;offline=false;updated=SystemClock.elapsedRealtime();}
+                else {stale=report!=null;offline=report==null;}
+                paint();
+                main.postDelayed(tick,reading!=null?REFRESH:RETRY);
             });
         });
     }
