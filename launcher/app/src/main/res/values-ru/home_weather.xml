@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="hw_preview_name">CleanYourTV Погода (тест)</string>
+<string name="hw_preview_name">CleanYourTV Погода</string>
 <string name="hw_city_hint">Название города</string>
 <string name="hw_city">Город для погоды</string>
 <string name="hw_search">Найти</string>
@@ -11,4 +11,7 @@
 <string name="hw_sunny">Солнечно</string><string name="hw_clear">Ясно</string>
 <string name="hw_cloud">Облачно</string><string name="hw_fog">Туман</string>
 <string name="hw_rain">Дождь</string><string name="hw_snow">Снег</string><string name="hw_thunder">Гроза</string>
+<string name="hw_heading">Погода · %1$s</string>
+<string name="hw_range">Сегодня: %1$s / %2$s</string>
+<string name="hw_now_label">Сейчас</string>
 </resources>
