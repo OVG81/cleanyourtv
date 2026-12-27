@@ -1,0 +1,39 @@
+name: Build Weather Hourly APK
+on:
+  push:
+    branches: [weather-hourly]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Test and build only Weather
+        working-directory: addons/weather
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+      - name: Check APK and checksum
+        run: |
+          mkdir -p output
+          cp addons/weather/app/build/outputs/apk/release/app-release.apk output/Weather-hourly.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs output/Weather-hourly.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging output/Weather-hourly.apk
+          cd output
+          sha256sum Weather-hourly.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weather-hourly
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
