@@ -132,37 +132,16 @@
         android:visibility="gone"
         android:importantForAccessibility="no" />
 
-    <!-- Native home forecast. Non-interactive so the original D-pad focus order is unchanged. -->
-    <LinearLayout
+    <!-- Responsive weather card; height is calculated from clock bottom to shelf top. -->
+    <com.gathin.tvhome.WeatherStrip
         android:id="@+id/homeWeather"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="100dp"
         android:layout_gravity="top|start"
         android:layout_marginStart="68dp"
         android:layout_marginEnd="60dp"
-        android:orientation="vertical"
         android:visibility="invisible"
-        android:focusable="false">
-        <TextView
-            android:id="@+id/homeWeatherNow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:textSize="21sp"
-            android:textColor="#FFFFFFFF"
-            android:fontFamily="@string/font_medium" />
-        <TextView
-            android:id="@+id/homeWeatherHours"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:singleLine="true"
-            android:ellipsize="end"
-            android:textSize="16sp"
-            android:textColor="#DDFFFFFF"
-            android:fontFamily="@string/font_medium" />
-    </LinearLayout>
+        android:focusable="false" />
 
     <!-- Top shelf: the focused dock app's name, positioned above the dock in code. -->
     <LinearLayout
