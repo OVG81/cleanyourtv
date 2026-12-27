@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<string name="hw_preview_name">CleanYourTV Weather Preview</string>
+<string name="hw_preview_name">CleanYourTV Weather Panel</string>
 <string name="hw_city_hint">City name</string>
 <string name="hw_city">Weather city</string>
 <string name="hw_search">Search</string>
@@ -11,4 +11,7 @@
 <string name="hw_sunny">Sunny</string><string name="hw_clear">Clear</string>
 <string name="hw_cloud">Cloudy</string><string name="hw_fog">Fog</string>
 <string name="hw_rain">Rain</string><string name="hw_snow">Snow</string><string name="hw_thunder">Thunderstorm</string>
+<string name="hw_heading">Weather · %1$s</string>
+<string name="hw_range">Today: %1$s / %2$s</string>
+<string name="hw_now_label">Now</string>
 </resources>
