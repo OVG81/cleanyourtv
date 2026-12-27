@@ -65,4 +65,7 @@
     <string name="sky_showers">Showers</string>
     <string name="sky_snow_showers">Snow showers</string>
     <string name="sky_thunderstorm">Thunderstorm</string>
+    <string name="today_high_low">Today: max %1$d° / min %2$d°</string>
+    <string name="hourly_title">Next hours</string>
+    <string name="hourly_details">Hourly forecast</string>
 </resources>
