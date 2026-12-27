@@ -1,7 +1,7 @@
-name: Build Home Weather Preview
+name: Build Transparent Home Weather Panel
 on:
   push:
-    branches: [home-weather-preview]
+    branches: [home-weather-panel]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,20 +23,20 @@ jobs:
         working-directory: launcher
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon -PlauncherApplicationId=com.gathin.tvhome.weatherpreview testReleaseUnitTest assembleRelease
+          ./gradlew --no-daemon -PlauncherApplicationId=com.gathin.tvhome.weatherpanel testReleaseUnitTest assembleRelease
       - name: Verify package and signing
         run: |
           mkdir -p output
-          cp launcher/app/build/outputs/apk/release/app-release.apk output/CleanYourTV-weather-preview.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs output/CleanYourTV-weather-preview.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging output/CleanYourTV-weather-preview.apk | tee output/package.txt
-          grep -q "package: name='com.gathin.tvhome.weatherpreview'" output/package.txt
+          cp launcher/app/build/outputs/apk/release/app-release.apk output/CleanYourTV-weather-panel.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs output/CleanYourTV-weather-panel.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging output/CleanYourTV-weather-panel.apk | tee output/package.txt
+          grep -q "package: name='com.gathin.tvhome.weatherpanel'" output/package.txt
           cd output
-          sha256sum CleanYourTV-weather-preview.apk > SHA256SUMS.txt
+          sha256sum CleanYourTV-weather-panel.apk > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: CleanYourTV-weather-preview
+          name: CleanYourTV-weather-panel
           path: output/
           if-no-files-found: error
           retention-days: 30
