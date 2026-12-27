@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="hw_preview_name">CleanYourTV Weather Preview</string>
+<string name="hw_city_hint">City name</string>
+<string name="hw_city">Weather city</string>
+<string name="hw_search">Search</string>
+<string name="hw_no_city">City not found or network unavailable.</string>
+<string name="hw_now">%1$s  ·  %2$d°  %3$s  ·  Today %4$d° / %5$d°</string>
+<string name="hw_offline">Weather unavailable · Open-Meteo</string>
+<string name="hw_stale">Not updated</string>
+<string name="hw_sunny">Sunny</string><string name="hw_clear">Clear</string>
+<string name="hw_cloud">Cloudy</string><string name="hw_fog">Fog</string>
+<string name="hw_rain">Rain</string><string name="hw_snow">Snow</string><string name="hw_thunder">Thunderstorm</string>
+</resources>
