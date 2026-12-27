@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="64dp"
-        android:paddingTop="48dp"
+        android:paddingTop="26dp"
         android:paddingEnd="64dp"
         android:visibility="invisible">
 
@@ -41,7 +41,7 @@
                 android:includeFontPadding="false"
                 android:letterSpacing="-0.06"
                 android:textColor="#FFFFFFFF"
-                android:textSize="104sp" />
+                android:textSize="76sp" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -54,7 +54,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="#FFFFFFFF"
-                    android:textSize="30sp" />
+                    android:textSize="25sp" />
 
                 <TextView
                     android:id="@+id/feels"
@@ -62,7 +62,13 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:textColor="#B3FFFFFF"
-                    android:textSize="18sp" />
+                    android:textSize="16sp" />
+                <TextView
+                    android:id="@+id/today"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="16sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -70,7 +76,7 @@
             android:id="@+id/airQuality"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="6dp"
             android:fontFamily="sans-serif-medium"
             android:paddingStart="14dp"
             android:paddingTop="6dp"
@@ -79,11 +85,26 @@
             android:textSize="15sp"
             android:visibility="gone" />
 
+        <TextView
+            android:id="@+id/hoursTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/hourly_title"
+            android:textColor="#CCFFFFFF"
+            android:textSize="15sp" />
+        <LinearLayout
+            android:id="@+id/hours"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal" />
+
         <LinearLayout
             android:id="@+id/days"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal" />
     </LinearLayout>
 
@@ -106,7 +127,7 @@
         android:orientation="horizontal"
         android:paddingStart="64dp"
         android:paddingEnd="64dp"
-        android:paddingBottom="40dp">
+        android:paddingBottom="18dp">
 
         <TextView
             android:id="@+id/changeCity"
@@ -144,6 +165,22 @@
             android:text="@string/weather_settings"
             android:textColor="@color/pill_text"
             android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/hourlyDetails"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:minHeight="48dp"
+            android:gravity="center"
+            android:background="@drawable/pill"
+            android:focusable="true"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/hourly_details"
+            android:textColor="@color/pill_text"
+            android:textSize="16sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/updated"
