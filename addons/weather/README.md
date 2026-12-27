@@ -1,7 +1,7 @@
 # Weather
 
 The weather for one city, full screen on the TV: now (temperature, feels-like, conditions), the US air quality
-index as a coloured pill, and the next three days. For the [Clean Your TV](../../README.md) launcher it declares a
+index as a coloured pill, today's high/low, the next six hours and the next three days. **Hourly forecast** opens a remote-friendly list of the next 24 hourly readings. For the [Clean Your TV](../../README.md) launcher it declares a
 [module card](../../docs/modules.md), so once you answer **Show card** its tile reads "Weather" with a
 sky-blue glow; on any other Android TV home it is an ordinary app.
 
@@ -16,7 +16,7 @@ sky-blue glow; on any other Android TV home it is an ordinary app.
   "light rain" at 1 °C (ICON and GFS did, in a Ulaanbaatar blizzard). The app decides by the wet-bulb
   temperature instead, which counts how dry the air is: at 1 °C or below, rain and drizzle are shown as snow.
 - It reads Open-Meteo only while the page is on screen, every 30 minutes, or 5 minutes after a failure.
-- Degrees Celsius by default (Fahrenheit is an option below); English or French words, with the TV's language; day names follow the TV's language.
+- Degrees Celsius by default (Fahrenheit is an option below); English, French or Russian words, with the TV's language; day names follow the TV's language.
 
 ## Options
 
@@ -75,3 +75,7 @@ The options: Xiaomi TV (MiTV-MOOR2), Google TV 11, with `forecast_days` 7, `show
 ## Maintainer
 
 [@Sumyabazar1](https://github.com/Sumyabazar1)
+
+## Hourly build branch
+
+Only the weather add-on is built by the dedicated GitHub Actions workflow. The launcher and its configuration are unchanged. The dock card remains a shortcut, not a live forecast. The selected city is not compiled into the app. A new CI-generated debug key can require uninstalling an earlier debug-signed build before updating; uninstalling clears the saved weather settings.
