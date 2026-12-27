@@ -3,11 +3,9 @@ package com.gathin.tvhome;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
@@ -30,25 +28,19 @@ public final class WeatherStrip extends View {
     private final Typeface normal=Typeface.create("sans-serif",Typeface.NORMAL);
     private final Typeface medium=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     private Report report; private boolean stale,offline;
-    private LinearGradient background;
     public WeatherStrip(Context c, AttributeSet attrs){super(c,attrs);setFocusable(false);}
     void update(Report r,boolean old,boolean error){report=r;stale=old;offline=error;invalidate();}
-    @Override protected void onSizeChanged(int w,int h,int ow,int oh){
-        background=w>0&&h>0?new LinearGradient(0,0,w,h,0xDE152B4A,0xDE452A62,Shader.TileMode.CLAMP):null;
-    }
     private float dp(float n){return n*getResources().getDisplayMetrics().density;}
     private String deg(double n){return String.format(Locale.getDefault(),"%.1f°",n);}
     private void text(Canvas c,String s,float x,float mid,float size,int color,Paint.Align align,float max,boolean bold){
         p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(color);p.setTextAlign(align);p.setTypeface(bold?medium:normal);
         p.setTextSize(size);float measured=p.measureText(s);
         if(measured>max&&max>0)p.setTextSize(Math.max(dp(9),size*max/measured));
-        Paint.FontMetrics f=p.getFontMetrics();c.drawText(s,x,mid-(f.ascent+f.descent)/2,p);
+        Paint.FontMetrics f=p.getFontMetrics();p.setShadowLayer(dp(1.3f),0,dp(1),0x88000000);c.drawText(s,x,mid-(f.ascent+f.descent)/2,p);p.clearShadowLayer();
     }
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-        float radius=dp(16),pad=dp(15);RectF rect=new RectF(dp(1),dp(1),w-dp(1),h-dp(1));
-        p.setStyle(Paint.Style.FILL);p.setShader(background);c.drawRoundRect(rect,radius,radius,p);p.setShader(null);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0x66D2C9FF);c.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);
+        float pad=dp(6); // Transparent: the launcher owns all background and ambient glow.
         if(report==null){
             if(offline)text(c,getResources().getString(R.string.hw_offline),w/2,h/2,dp(19),Color.WHITE,Paint.Align.CENTER,w-2*pad,false);
             return;
@@ -67,7 +59,6 @@ public final class WeatherStrip extends View {
         text(c,deg(r.temp)+"C",w-pad,split*.28f,Math.min(dp(28),split*.49f),Color.WHITE,Paint.Align.RIGHT,w*.40f,true);
         text(c,getResources().getString(R.string.hw_range,deg(r.high),deg(r.low)),w-pad,split*.77f,
              Math.min(dp(15),split*.32f),0xCFFFFFFF,Paint.Align.RIGHT,w*.48f,false);
-        p.setColor(0x38FFFFFF);p.setStrokeWidth(dp(1));c.drawLine(pad,split,w-pad,split,p);
         int n=Math.min(r.hours.size(),6)+1;
         float cell=(w-2*pad)/n, rem=h-split;
         for(int i=0;i<n;i++){
