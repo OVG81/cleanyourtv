@@ -60,20 +60,37 @@ final class Forecast {
         final boolean day;
         /** The next days, tomorrow first. */
         final List<Day> days;
+        final List<Hour> hours;
+        final Day today;
         /** US AQI, or -1 when the air quality read failed. */
         final int aqi;
         final int humidity;
         final int windKmh;
 
-        Report(double tempC, double feelsC, int code, boolean day, List<Day> days, int aqi, int humidity, int windKmh) {
+        Report(double tempC, double feelsC, int code, boolean day, List<Day> days, int aqi, int humidity, int windKmh, List<Hour> hours, Day today) {
             this.tempC = tempC;
             this.feelsC = feelsC;
             this.code = code;
             this.day = day;
             this.days = days;
+            this.hours = hours;
+            this.today = today;
             this.aqi = aqi;
             this.humidity = humidity;
             this.windKmh = windKmh;
+        }
+    }
+
+    static final class Hour {
+        final String time;
+        final double tempC;
+        final int code;
+        final boolean day;
+        Hour(String time, double tempC, int code, boolean day) {
+            this.time = time;
+            this.tempC = tempC;
+            this.code = code;
+            this.day = day;
         }
     }
 
@@ -124,6 +141,7 @@ final class Forecast {
         // and Google, had snow falling.
         JSONObject reply = get("https://api.open-meteo.com/v1/forecast?" + where + "&models=icon_seamless"
                 + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
+                + "&hourly=temperature_2m,weather_code,is_day,relative_humidity_2m"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days="
                 + (forecastDays(days) + 1));
         JSONObject current = reply.getJSONObject("current");
@@ -133,7 +151,47 @@ final class Forecast {
         return new Report(temp, current.getDouble("apparent_temperature"),
                 code, current.getInt("is_day") == 1,
                 days(reply.getJSONObject("daily")), aqiOrUnknown(where),
-                (int) Math.round(humidity), (int) Math.round(current.optDouble("wind_speed_10m", 0)));
+                (int) Math.round(humidity), (int) Math.round(current.optDouble("wind_speed_10m", 0)),
+                hours(reply.optJSONObject("hourly"), current.getString("time")),
+                today(reply.getJSONObject("daily")));
+    }
+
+    // The API returns local timestamps for the chosen city's timezone.
+    // Start at the current local hour and keep the next 24 usable hourly values.
+    private static List<Hour> hours(JSONObject hourly, String now) {
+        List<Hour> out = new ArrayList<>();
+        if (hourly == null || now.length() < 13) return out;
+        JSONArray times = hourly.optJSONArray("time");
+        JSONArray temps = hourly.optJSONArray("temperature_2m");
+        JSONArray codes = hourly.optJSONArray("weather_code");
+        JSONArray daylight = hourly.optJSONArray("is_day");
+        JSONArray humidity = hourly.optJSONArray("relative_humidity_2m");
+        if (times == null || temps == null || codes == null || daylight == null) return out;
+        String start = now.substring(0, 13);
+        for (int i = 0; i < times.length() && out.size() < 24; i++) {
+            String t = times.optString(i);
+            if (t.length() < 16 || t.substring(0, 13).compareTo(start) < 0 ||
+                    temps.isNull(i) || codes.isNull(i) || daylight.isNull(i)) continue;
+            double temp = temps.optDouble(i, Double.NaN);
+            int code = codes.optInt(i, -1);
+            if (!Double.isFinite(temp) || code < 0) continue;
+            double rh = humidity == null ? Double.NaN : humidity.optDouble(i, Double.NaN);
+            if (Double.isFinite(rh)) code = snowIfCold(code, temp, rh);
+            out.add(new Hour(t, temp, code, daylight.optInt(i) == 1));
+        }
+        return out;
+    }
+
+    private static Day today(JSONObject daily) {
+        try {
+            JSONArray max = daily.getJSONArray("temperature_2m_max");
+            JSONArray min = daily.getJSONArray("temperature_2m_min");
+            if (max.isNull(0) || min.isNull(0)) return null;
+            return new Day(LocalDate.parse(daily.getJSONArray("time").getString(0)),
+                    daily.getJSONArray("weather_code").getInt(0), max.getDouble(0), min.getDouble(0));
+        } catch (JSONException | java.time.DateTimeException e) {
+            return null;
+        }
     }
 
     /**
