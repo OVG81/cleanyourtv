@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -69,6 +70,7 @@ public final class WeatherActivity extends Activity {
         View changeCity = findViewById(R.id.changeCity);
         changeCity.setOnClickListener(v -> pickCity());
         findViewById(R.id.weatherSettings).setOnClickListener(v -> settings());
+        findViewById(R.id.hourlyDetails).setOnClickListener(v -> hourlyDetails());
         changeCity.requestFocus();
         if (!place.contains("name")) {
             message.setText(R.string.pick_first);
@@ -144,6 +146,11 @@ public final class WeatherActivity extends Activity {
                     : getString(R.string.wind, r.windKmh));
         }
         ((TextView) findViewById(R.id.feels)).setText(feels);
+        TextView today = findViewById(R.id.today);
+        today.setVisibility(r.today == null ? View.GONE : View.VISIBLE);
+        if (r.today != null) today.setText(getString(R.string.today_high_low,
+                Forecast.degrees(r.today.maxC, fahrenheit), Forecast.degrees(r.today.minC, fahrenheit)));
+        showHours(r);
 
         TextView air = findViewById(R.id.airQuality);
         if (r.aqi >= 0) {
@@ -163,7 +170,7 @@ public final class WeatherActivity extends Activity {
         LayoutInflater inflater = getLayoutInflater();
         // More than three days: the cards share the row, with short day names, so a week fits on screen.
         int count = Math.min(forecastDays, r.days.size());
-        boolean compact = count > Forecast.MIN_DAYS;
+        boolean compact = true; // Keep room for the hourly row on 540dp TV screens.
         days.getLayoutParams().width = compact ? LinearLayout.LayoutParams.MATCH_PARENT
                 : LinearLayout.LayoutParams.WRAP_CONTENT;
         for (int i = 0; i < count; i++) {
@@ -176,13 +183,13 @@ public final class WeatherActivity extends Activity {
             temps.setText(getString(R.string.high_low, Forecast.degrees(d.maxC, fahrenheit),
                     Forecast.degrees(d.minC, fahrenheit)));
             if (compact) {
-                int pad = Math.round(14 * getResources().getDisplayMetrics().density);
+                int pad = Math.round(10 * getResources().getDisplayMetrics().density);
                 card.setPadding(pad, pad, pad, pad);
                 TextView sky = card.findViewById(R.id.daySky);
-                sky.setTextSize(15);
+                sky.setTextSize(14);
                 sky.setSingleLine(false);   // "Partly cloudy" on two lines rather than cut; every card two lines tall
                 sky.setLines(2);
-                temps.setTextSize(21);
+                temps.setTextSize(20);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
                 lp.setMarginEnd(i < count - 1 ? Math.round(12 * getResources().getDisplayMetrics().density) : 0);
                 card.setLayoutParams(lp);
@@ -194,6 +201,53 @@ public final class WeatherActivity extends Activity {
                 .setText(getString(R.string.updated, DateFormat.getTimeFormat(this).format(updatedAt)));
         message.setVisibility(View.GONE);
         content.setVisibility(View.VISIBLE);
+    }
+
+    private void showHours(Forecast.Report r) {
+        LinearLayout row = findViewById(R.id.hours);
+        row.removeAllViews();
+        View title = findViewById(R.id.hoursTitle);
+        View details = findViewById(R.id.hourlyDetails);
+        title.setVisibility(r.hours.isEmpty() ? View.GONE : View.VISIBLE);
+        details.setVisibility(r.hours.isEmpty() ? View.GONE : View.VISIBLE);
+        int count = Math.min(6, r.hours.size());
+        for (int i = 0; i < count; i++) {
+            Forecast.Hour h = r.hours.get(i);
+            View card = getLayoutInflater().inflate(R.layout.item_day, row, false);
+            ((TextView) card.findViewById(R.id.dayName)).setText(h.time.substring(11, 16));
+            TextView sky = card.findViewById(R.id.daySky);
+            sky.setText(Forecast.sky(h.code, h.day));
+            sky.setTextSize(13);
+            sky.setMaxLines(2);
+            sky.setSingleLine(false);
+            sky.setLines(2);
+            sky.setEllipsize(TextUtils.TruncateAt.END);
+            TextView temp = card.findViewById(R.id.dayTemps);
+            temp.setText(Forecast.degrees(h.tempC, fahrenheit) + "°");
+            temp.setTextSize(20);
+            int pad = Math.round(8 * getResources().getDisplayMetrics().density);
+            card.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMarginEnd(i < count - 1 ? pad : 0);
+            row.addView(card, lp);
+        }
+    }
+
+    private void hourlyDetails() {
+        if (lastReport == null || lastReport.hours.isEmpty()) return;
+        List<String> rows = new ArrayList<>();
+        for (Forecast.Hour h : lastReport.hours) {
+            rows.add(h.time.substring(8, 10) + "." + h.time.substring(5, 7) + "   "
+                    + h.time.substring(11, 16) + "   " + Forecast.degrees(h.tempC, fahrenheit)
+                    + "°   " + getString(Forecast.sky(h.code, h.day)));
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.hourly_details)
+                .setItems(rows.toArray(new String[0]), null)
+                .setNegativeButton(R.string.settings_done, null).create();
+        dialog.show();
+        dialog.getListView().requestFocus();
     }
 
     private void readOptions() {
